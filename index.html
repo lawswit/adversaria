@@ -99,11 +99,13 @@ $('sweep').onclick=()=>{
  $('sweepOut').innerHTML='<table><tr><th>Scenario</th><th>Detection</th><th>Findings</th></tr>'+rows.join('')+'</table>';
 };
 async function mainnet(){
+ const el=$('mainnet');el.textContent='Querying live network stats...';
  try{
-  const res=await fetch('https://entrypoint-finney.opentensor.ai',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:1,jsonrpc:'2.0',method:'chain_getHeader',params:[]})});
+  const res=await fetch('https://api.taoswap.org/network-stats/');
+  if(!res.ok)throw new Error('HTTP '+res.status);
   const j=await res.json();
-  $('mainnet').textContent='Finney mainnet head block '+(j.result?parseInt(j.result.number,16):'unknown')+' via public read-only RPC. No keys, no custody.';
- }catch(e){$('mainnet').textContent='Public Finney RPC unreachable from this browser right now. Simulation evidence remains fully reproducible offline.';}
+  el.textContent='Bittensor mainnet '+j.date+': total staked '+Math.round(j.total_staked_tao).toLocaleString()+' TAO, subnets share '+j.subnets_share_pct+'%, sum alpha price '+Number(j.sum_alpha_price).toFixed(3)+' TAO. Free public API, no key.';
+ }catch(e){el.textContent='Network stats unavailable right now: '+e.message+'. Try Refresh again.';}
 }
 $('refreshMainnet').onclick=mainnet;mainnet();
 async function live(){
