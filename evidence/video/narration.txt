@@ -1,6 +1,0 @@
-Adversaria. Subnet incentives get gamed. Collusion, Sybil clones, and weight copying drain emissions from honest miners, and validators can cheat quietly.
-Adversaria is a deterministic adversarial simulator for Bittensor. Twenty four miners, twelve validators, stake weighted consensus, and Yuma style weight clipping before emissions are paid.
-Three detectors watch the simulation. Weight vector distance catches copying. Identical quality traces catch Sybil clones. Persistent overweighting versus consensus catches collusion affinity.
-The honest baseline produces zero findings. Every attack scenario is flagged. Same seed, same evidence, reproducible by anyone in the browser.
-Mainnet ready with read only public RPC, zero cost static deployment, no keys, no custody, no paid infrastructure.
-Adversaria. Attack the incentive mechanism before the market does.
