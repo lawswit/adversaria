@@ -19,7 +19,7 @@ table{width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace
 @media(max-width:640px){header{margin-left:0;border-left:0;padding-left:6vw}h1{font-size:40px}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <header><h1>Adversaria<span>.</span></h1>
-<p class="sub">Adversarial subnet simulator and incentive-gaming detector for Bittensor. Deterministic simulation of miners, validators, stake, Yuma-style consensus clipping and emissions, with collusion, Sybil and weight-copying attacks detected from reproducible evidence. Mainnet-ready: read-only public RPC, zero-cost static deployment.</p>
+<p class="sub">Live incentive-gaming analysis for Bittensor mainnet subnets. Real metagraph data, emission concentration, validator dominance and divergence detection, backed by a deterministic adversarial simulator that proves the detectors catch collusion, Sybil and weight-copying. Free public API, no key, zero-cost deployment.</p>
 <svg viewBox="0 0 900 120" style="width:100%;max-width:900px;display:block;margin:24px 0" role="img" aria-label="Miner validator consensus emission route">
 <defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#d9a404"/></marker></defs>
 <g font-family="JetBrains Mono,monospace" font-size="15" fill="#ededeb">
@@ -36,6 +36,10 @@ table{width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace
 <label>Attack <select id="attack"><option value="">honest</option><option value="collusion">collusion</option><option value="sybil">sybil</option><option value="weightcopy">weight-copying</option></select></label>
 <button id="run">Run simulation</button></p></header>
 <main>
+<section class="card"><h3>Live mainnet subnet analysis</h3>
+<p class="muted">Real metagraph data from the free Taoswap API. Pick a subnet and analyze emission concentration, validator dominance, inactive neurons and incentive divergence.</p>
+<p><label>Netuid <input id="netuid" type="number" value="1" min="0" max="200"></label> <button id="analyze">Analyze live subnet</button></p>
+<div id="liveOut"><p class="muted">Loading subnet 1...</p></div></section>
 <section class="grid" id="stats"></section>
 <section class="card"><h3>Findings</h3><div id="findings"></div></section>
 <section class="card"><h3>Emission distribution</h3><div id="emissions"></div></section>
@@ -47,6 +51,7 @@ table{width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace
 </main>
 <script type="module">
 import {simulate,detect,economics,defense} from './sim.js';
+import {fetchMetagraph,analyzeMetagraph} from './live.js';
 const $=id=>document.getElementById(id);
 function run(){
  const seed=+$('seed').value||42, atk=$('attack').value;
@@ -85,4 +90,18 @@ async function mainnet(){
  }catch(e){$('mainnet').textContent='Public Finney RPC unreachable from this browser right now. Simulation evidence remains fully reproducible offline.';}
 }
 $('refreshMainnet').onclick=mainnet;mainnet();
+async function live(){
+ const id=+$('netuid').value||1;
+ $('liveOut').innerHTML='<p class="muted">Fetching live metagraph for subnet '+id+'...</p>';
+ try{
+  const a=analyzeMetagraph(await fetchMetagraph(id));
+  $('liveOut').innerHTML='<div class="grid">'
+   +[['Subnet',(a.subnet?.name||id)+' #'+id],['Neurons',a.neurons],['Validators',a.validators],['Top 10 emission',(a.top10Share*100).toFixed(1)+'%'],['Top validator stake',(a.topValidatorStakeShare*100).toFixed(1)+'%'],['Inactive',a.inactive]]
+     .map(([k,v])=>'<div class="card"><h3>'+k+'</h3><div class="big">'+v+'</div></div>').join('')
+   +'</div>'+(a.findings.length?a.findings.map(f=>'<div class="finding">'+f.severity.toUpperCase()+' '+f.type+': '+f.detail+'</div>').join(''):'<div class="finding ok">No concentration or dominance findings on this subnet.</div>')
+   +'<table><tr><th>UID</th><th>Type</th><th>Emission TAO</th><th>Incentive</th><th>Consensus</th><th>Stake</th></tr>'
+   +a.topEarners.map(n=>'<tr><td>'+n.uid+'</td><td>'+n.type+'</td><td>'+(n.emission_tao||0).toFixed(6)+'</td><td>'+(n.incentive||0).toFixed(3)+'</td><td>'+(n.consensus||0).toFixed(3)+'</td><td>'+(n.stake||0).toFixed(2)+'</td></tr>').join('')+'</table>';
+ }catch(e){$('liveOut').innerHTML='<div class="finding">Live data unavailable: '+e.message+'</div>';}
+}
+$('analyze').onclick=live;live();
 </script></body></html>

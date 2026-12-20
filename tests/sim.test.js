@@ -10,3 +10,10 @@ test('report covers attacks',()=>{assert.equal(report().attacks.length,3);});
 import {economics,defense} from '../src/lib/sim.js';
 test('economics measures attack gain',()=>{const h=simulate({});const a=simulate({attack:{type:'collusion'}});assert.ok(economics(a,h).emissionGainShare>=0);});
 test('defense recommends per finding',()=>{assert.ok(defense(detect(simulate({attack:{type:'sybil'}})).findings).length>=1);});
+import {analyzeMetagraph} from '../src/lib/live.js';
+test('live analyzer flags concentration',()=>{
+ const neurons=Array.from({length:20},(_,i)=>({uid:i,is_validator:i<3,type:i<3?'validator':'miner',emission_tao:i<2?50:0.1,incentive:0.5,consensus:0.5,stake:i===0?900:10}));
+ const a=analyzeMetagraph({subnet:{id:1,name:'Test'},neurons});
+ assert.ok(a.findings.some(f=>f.type==='emission-concentration'));
+ assert.ok(a.findings.some(f=>f.type==='validator-dominance'));
+});
