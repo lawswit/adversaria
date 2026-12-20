@@ -85,3 +85,18 @@ export function report(seed=42){
   });
   return {honest:{...detect(honest),emissions:honest.emissions},attacks};
 }
+
+// Deep polish: attack economics and defense recommendation.
+export function economics(result, honest){
+  const gain=result.emissions.reduce((sum,e,i)=>sum+Math.max(0,e-honest.emissions[i]),0);
+  return {emissionGainShare:gain, giniDelta:detect(result).gini-detect(honest).gini};
+}
+export function defense(findings){
+  const types=new Set(findings.map(f=>f.type));
+  const out=[];
+  if(types.has('weight-copy'))out.push('Penalize near-identical weight vectors and require commit-reveal weight submission.');
+  if(types.has('sybil-clone'))out.push('Require proof of distinct work per UID and cap emissions per identical output trace.');
+  if(types.has('collusion-affinity'))out.push('Rotate validator-miner assignment and audit persistent overweighting versus consensus.');
+  if(!out.length)out.push('No gaming detected. Keep monitoring with fresh seeds.');
+  return out;
+}

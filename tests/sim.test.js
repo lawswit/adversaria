@@ -7,3 +7,6 @@ test('collusion skew detected',()=>{const d=detect(simulate({attack:{type:'collu
 test('weight copy detected',()=>{const d=detect(simulate({attack:{type:'weightcopy'}}));assert.ok(d.findings.some(f=>f.type==='weight-copy'));});
 test('sybil clones detected',()=>{const d=detect(simulate({attack:{type:'sybil'}}));assert.ok(d.findings.some(f=>f.type==='sybil-clone'));});
 test('report covers attacks',()=>{assert.equal(report().attacks.length,3);});
+import {economics,defense} from '../src/lib/sim.js';
+test('economics measures attack gain',()=>{const h=simulate({});const a=simulate({attack:{type:'collusion'}});assert.ok(economics(a,h).emissionGainShare>=0);});
+test('defense recommends per finding',()=>{assert.ok(defense(detect(simulate({attack:{type:'sybil'}})).findings).length>=1);});

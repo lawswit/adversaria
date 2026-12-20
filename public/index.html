@@ -41,11 +41,12 @@ table{width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace
 <section class="card"><h3>Emission distribution</h3><div id="emissions"></div></section>
 <section class="card"><h3>Live mainnet readout</h3><p class="muted" id="mainnet">Querying public Finney RPC read-only...</p><button id="refreshMainnet">Refresh mainnet</button></section>
 <section class="card"><h3>Parameter sweep</h3><p class="muted">Run every attack across 20 seeds and measure detection rate and honest false positives.</p><button id="sweep">Run sweep</button><div id="sweepOut"></div></section>
+<section class="card"><h3>Attack economics and defense</h3><div id="econ"></div></section>
 <section class="card"><h3>Evidence export</h3><p class="muted">Download the current scenario as JSON evidence with seed, findings, Gini and emissions.</p><button id="export">Export evidence JSON</button></section>
 <section class="card"><h3>How it works</h3><p class="muted">24 miners produce quality each round. 12 validators weight miners with individual noise. Consensus is the stake-weighted median; weights above consensus are clipped before emissions are paid, mirroring Yuma consensus. Detectors: validator weight-vector distance for copying, identical quality traces for Sybil clones, and persistent overweighting versus consensus for collusion affinity. Same seed, same evidence, every time.</p></section>
 </main>
 <script type="module">
-import {simulate,detect} from './sim.js';
+import {simulate,detect,economics,defense} from './sim.js';
 const $=id=>document.getElementById(id);
 function run(){
  const seed=+$('seed').value||42, atk=$('attack').value;
@@ -62,7 +63,9 @@ function run(){
 $('run').onclick=run;run();
 let lastEvidence=null;
 const origRun=run;
-run=function(){origRun();const seed=+$('seed').value||42,atk=$('attack').value;const r=simulate({seed,attack:atk?{type:atk}:null});lastEvidence={seed,attack:atk||'honest',...detect(r),emissions:r.emissions,generatedAt:new Date().toISOString()};};
+run=function(){origRun();const seed=+$('seed').value||42,atk=$('attack').value;const r=simulate({seed,attack:atk?{type:atk}:null});const honest=simulate({seed});const eco=economics(r,honest);const def=defense(detect(r).findings);
+ $('econ').innerHTML='<p class="muted">Emission gain share versus honest baseline: <b>'+(eco.emissionGainShare*100).toFixed(2)+'%</b>. Gini delta: <b>'+eco.giniDelta.toFixed(3)+'</b>.</p>'+def.map(x=>'<div class="finding ok">'+x+'</div>').join('');
+ lastEvidence={seed,attack:atk||'honest',...detect(r),economics:eco,defense:def,emissions:r.emissions,generatedAt:new Date().toISOString()};};
 $('run').onclick=run;run();
 $('export').onclick=()=>{const blob=new Blob([JSON.stringify(lastEvidence,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='adversaria-evidence.json';a.click();};
 $('sweep').onclick=()=>{
