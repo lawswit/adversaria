@@ -105,4 +105,14 @@ async function live(){
  }catch(e){$('liveOut').innerHTML='<div class="finding">Live data unavailable: '+e.message+'</div>';}
 }
 $('analyze').onclick=live;live();
+let typingTimer=null;
+$('netuid').addEventListener('input',()=>{
+ clearTimeout(typingTimer);
+ const v=$('netuid').value;
+ if(v==='')return;
+ $('liveOut').innerHTML='<p class="muted">Subnet '+v+'...</p>';
+ typingTimer=setTimeout(live,250);
+});
+$('seed').addEventListener('input',()=>{clearTimeout(typingTimer);typingTimer=setTimeout(run,250);});
+$('attack').addEventListener('change',run);
 </script></body></html>
