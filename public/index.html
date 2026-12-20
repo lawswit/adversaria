@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Adversaria · Bittensor Incentive-Gaming Detector</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://api.taoswap.org"><link rel="dns-prefetch" href="https://api.taoswap.org"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0a0a0b;--panel:#141416;--line:#26262b;--text:#ededeb;--muted:#9a9aa6;--amber:#d9a404;--red:#e5484d;--green:#46a758}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:'Outfit',system-ui,sans-serif;background-image:linear-gradient(#17171c 1px,transparent 1px),linear-gradient(90deg,#17171c 1px,transparent 1px);background-size:96px 96px}
@@ -65,13 +65,14 @@ function run(){
  $('emissions').innerHTML='<table><tr><th>Miner</th><th>Emission share</th><th></th></tr>'+
   r.emissions.map((e,i)=>`<tr><td>#${i}</td><td>${(e*100).toFixed(2)}%</td><td style="width:45%"><div class="bar"><i style="width:${e/max*100}%"></i></div></td></tr>`).join('')+'</table>';
 }
-$('run').onclick=run;run();
+$('run').onclick=run;
 let lastEvidence=null;
 const origRun=run;
 run=function(){origRun();const seed=+$('seed').value||42,atk=$('attack').value;const r=simulate({seed,attack:atk?{type:atk}:null});const honest=simulate({seed});const eco=economics(r,honest);const def=defense(detect(r).findings);
  $('econ').innerHTML='<p class="muted">Emission gain share versus honest baseline: <b>'+(eco.emissionGainShare*100).toFixed(2)+'%</b>. Gini delta: <b>'+eco.giniDelta.toFixed(3)+'</b>.</p>'+def.map(x=>'<div class="finding ok">'+x+'</div>').join('');
  lastEvidence={seed,attack:atk||'honest',...detect(r),economics:eco,defense:def,emissions:r.emissions,generatedAt:new Date().toISOString()};};
-$('run').onclick=run;run();
+$('run').onclick=run;
+if('requestIdleCallback' in window)requestIdleCallback(()=>run());else setTimeout(run,50);
 $('export').onclick=()=>{const blob=new Blob([JSON.stringify(lastEvidence,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='adversaria-evidence.json';a.click();};
 $('sweep').onclick=()=>{
  const rows=[];

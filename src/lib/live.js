@@ -1,8 +1,13 @@
 // Live mainnet metagraph analysis. Data: free Taoswap API, no key.
+const cache=new Map();
 export async function fetchMetagraph(netuid, fetchFn=fetch){
-  const res=await fetchFn(`https://api.taoswap.org/metagraph/${netuid}/`);
+  const hit=cache.get(netuid);
+  if(hit&&Date.now()-hit.at<60000)return hit.data;
+  const res=await fetchFn(`https://api.taoswap.org/metagraph/${netuid}/`,{headers:{accept:'application/json'}});
   if(!res.ok)throw new Error(`metagraph ${netuid} HTTP ${res.status}`);
-  return res.json();
+  const data=await res.json();
+  cache.set(netuid,{at:Date.now(),data});
+  return data;
 }
 export function analyzeMetagraph(data){
   const neurons=data.neurons||[];
