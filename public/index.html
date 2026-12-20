@@ -58,6 +58,8 @@ table{width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace
 <section class="grid" id="stats"></section>
 <section class="card"><h3>Findings</h3><div id="findings"></div></section>
 <section class="card"><h3>Emission distribution</h3><div id="emissions"></div></section>
+<section class="card"><h3>Compare subnets</h3><p class="muted">Type two netuids, comparison updates automatically.</p>
+<p><label>A <input id="cmpA" type="number" value="1"></label> <label>B <input id="cmpB" type="number" value="64"></label></p><div id="cmpOut"></div></section>
 <section class="card"><h3>Live mainnet readout</h3><p class="muted" id="mainnet">Querying public Finney RPC read-only...</p><button id="refreshMainnet">Refresh mainnet</button></section>
 <section class="card"><h3>Parameter sweep</h3><p class="muted">Run every attack across 20 seeds and measure detection rate and honest false positives.</p><button id="sweep">Run sweep</button><div id="sweepOut"></div></section>
 <section class="card"><h3>Attack economics and defense</h3><div id="econ"></div></section>
@@ -66,7 +68,7 @@ table{width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace
 </main>
 <script type="module">
 import {simulate,detect,economics,defense} from './sim.js';
-import {fetchMetagraph,analyzeMetagraph} from './live.js';
+import {fetchMetagraph,analyzeMetagraph,riskScore} from './live.js';
 const $=id=>document.getElementById(id);
 function run(){
  const seed=+$('seed').value||42, atk=$('attack').value;
@@ -114,7 +116,7 @@ async function live(){
  try{
   const a=analyzeMetagraph(await fetchMetagraph(id));
   $('liveOut').innerHTML='<div class="grid">'
-   +[['Subnet',(a.subnet?.name||id)+' #'+id],['Neurons',a.neurons],['Validators',a.validators],['Top 10 emission',(a.top10Share*100).toFixed(1)+'%'],['Top validator stake',(a.topValidatorStakeShare*100).toFixed(1)+'%'],['Inactive',a.inactive]]
+   +[['Subnet',(a.subnet?.name||id)+' #'+id],['Neurons',a.neurons],['Validators',a.validators],['Top 10 emission',(a.top10Share*100).toFixed(1)+'%'],['Top validator stake',(a.topValidatorStakeShare*100).toFixed(1)+'%'],['Inactive',a.inactive],['Risk score',riskScore(a).value+' '+riskScore(a).label]]
      .map(([k,v])=>'<div class="card"><h3>'+k+'</h3><div class="big">'+v+'</div></div>').join('')
    +'</div>'+(a.findings.length?a.findings.map(f=>'<div class="finding">'+f.severity.toUpperCase()+' '+f.type+': '+f.detail+'</div>').join(''):'<div class="finding ok">No concentration or dominance findings on this subnet.</div>')
    +'<table><tr><th>UID</th><th>Type</th><th>Emission TAO</th><th>Incentive</th><th>Consensus</th><th>Stake</th></tr>'
@@ -122,6 +124,22 @@ async function live(){
  }catch(e){$('liveOut').innerHTML='<div class="finding">Live data unavailable: '+e.message+'</div>';}
 }
 $('analyze').onclick=live;live();
+let cmpTimer=null;
+async function compare(){
+ try{
+  const [da,db]=await Promise.all([fetchMetagraph(+$('cmpA').value||1),fetchMetagraph(+$('cmpB').value||64)]);
+  const a=analyzeMetagraph(da),b=analyzeMetagraph(db);
+  const row=(k,va,vb)=>'<tr><td>'+k+'</td><td>'+va+'</td><td>'+vb+'</td></tr>';
+  $('cmpOut').innerHTML='<table><tr><th>Metric</th><th>'+(a.subnet?.name||'A')+'</th><th>'+(b.subnet?.name||'B')+'</th></tr>'
+   +row('Risk score',riskScore(a).value+' '+riskScore(a).label,riskScore(b).value+' '+riskScore(b).label)
+   +row('Neurons',a.neurons,b.neurons)+row('Validators',a.validators,b.validators)
+   +row('Top 10 emission',(a.top10Share*100).toFixed(1)+'%',(b.top10Share*100).toFixed(1)+'%')
+   +row('Top validator stake',(a.topValidatorStakeShare*100).toFixed(1)+'%',(b.topValidatorStakeShare*100).toFixed(1)+'%')
+   +row('Findings',a.findings.length,b.findings.length)+'</table>';
+ }catch(e){$('cmpOut').innerHTML='<div class="finding">Compare unavailable: '+e.message+'</div>';}
+}
+['cmpA','cmpB'].forEach(id=>$(id).addEventListener('input',()=>{clearTimeout(cmpTimer);cmpTimer=setTimeout(compare,300);}));
+compare();
 // reveal on scroll, spotlight cards, tilt
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in')}),{threshold:.12});
 document.querySelectorAll('.card').forEach(c=>{c.classList.add('reveal');io.observe(c);

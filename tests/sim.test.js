@@ -17,3 +17,5 @@ test('live analyzer flags concentration',()=>{
  assert.ok(a.findings.some(f=>f.type==='emission-concentration'));
  assert.ok(a.findings.some(f=>f.type==='validator-dominance'));
 });
+import {riskScore} from '../src/lib/live.js';
+test('risk score labels',()=>{assert.equal(riskScore({top10Share:1,topValidatorStakeShare:.8,inactive:200,neurons:256,findings:[1,2,3]}).label,'HIGH RISK');});

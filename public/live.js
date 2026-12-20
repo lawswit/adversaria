@@ -31,3 +31,13 @@ export function analyzeMetagraph(data){
     inactive:inactive.length,findings,
     topEarners:sorted.slice(0,10).map(n=>({uid:n.uid,type:n.type,emission_tao:n.emission_tao,incentive:n.incentive,consensus:n.consensus,stake:n.stake}))};
 }
+
+export function riskScore(a){
+  let score=0;
+  score+=Math.min(40,a.top10Share*40);
+  score+=Math.min(35,a.topValidatorStakeShare*45);
+  score+=a.neurons?Math.min(15,(a.inactive/a.neurons)*18):0;
+  score+=Math.min(10,a.findings.length*3);
+  const value=Math.round(Math.min(100,score));
+  return {value,label:value>=65?'HIGH RISK':value>=40?'MEDIUM RISK':value>=20?'LOW RISK':'HEALTHY'};
+}
