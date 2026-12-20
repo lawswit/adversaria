@@ -104,7 +104,7 @@ async function mainnet(){
   const res=await fetch('https://api.taoswap.org/network-stats/');
   if(!res.ok)throw new Error('HTTP '+res.status);
   const j=await res.json();
-  el.textContent='Bittensor mainnet '+j.date+': total staked '+Math.round(j.total_staked_tao).toLocaleString()+' TAO, subnets share '+j.subnets_share_pct+'%, sum alpha price '+Number(j.sum_alpha_price).toFixed(3)+' TAO. Free public API, no key.';
+  el.textContent='Bittensor mainnet '+j.date+': total staked '+Math.round(j.total_staked_tao).toLocaleString()+' TAO, subnets share '+j.subnets_share_pct+'%, sum alpha price '+Number(j.sum_alpha_price).toFixed(3)+' TAO. Free public API, no key. Refreshed '+new Date().toLocaleTimeString()+'.';
  }catch(e){el.textContent='Network stats unavailable right now: '+e.message+'. Try Refresh again.';}
 }
 $('refreshMainnet').onclick=mainnet;mainnet();
