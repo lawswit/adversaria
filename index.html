@@ -1,23 +1,37 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Adversaria · Bittensor Incentive-Gaming Detector</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0a0a0b;--panel:#141416;--line:#26262b;--text:#ededeb;--muted:#9a9aa6;--amber:#d9a404;--red:#e5484d;--green:#46a758}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif}
-header{padding:48px 6vw 24px}h1{font-size:clamp(36px,6vw,72px);margin:0;text-transform:uppercase;letter-spacing:-.02em}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:'Outfit',system-ui,sans-serif;background-image:linear-gradient(#17171c 1px,transparent 1px),linear-gradient(90deg,#17171c 1px,transparent 1px);background-size:96px 96px}
+header{padding:64px 6vw 24px;border-left:6px solid var(--amber);margin-left:6vw;padding-left:32px}header .sub{font-size:18px}h1{font-size:clamp(36px,6vw,72px);margin:0;text-transform:uppercase;letter-spacing:-.02em}
 h1 span{color:var(--amber)}.sub{color:var(--muted);max-width:760px;line-height:1.6}
 main{padding:0 6vw 64px;display:grid;gap:20px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px;box-shadow:8px 8px 0 #000;transition:transform .18s ease,border-color .18s ease}.card:hover{transform:translate(-2px,-2px);border-color:var(--amber)}
 .card h3{margin:0 0 8px;text-transform:uppercase;font-size:14px;letter-spacing:.08em}
 .big{font-size:40px;font-weight:800}.muted{color:var(--muted);line-height:1.5}
-button{background:var(--amber);border:0;border-radius:10px;padding:12px 20px;font-weight:700;cursor:pointer}
+button{background:var(--amber);border:0;border-radius:10px;padding:12px 20px;font-weight:800;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}button:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(217,164,4,.35)}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 select,input{background:#0f0f11;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px}
-.finding{border-left:3px solid var(--red);padding:8px 12px;margin:8px 0;background:#1a1113;border-radius:0 8px 8px 0;font-family:monospace;font-size:13px}
+.finding{border-left:3px solid var(--red);padding:8px 12px;margin:8px 0;background:#1a1113;border-radius:0 8px 8px 0;font-family:'JetBrains Mono',monospace;font-size:13px}
 .ok{border-left-color:var(--green);background:#101a12}
 .bar{height:10px;background:#232329;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--amber)}
-table{width:100%;border-collapse:collapse;font-family:monospace;font-size:13px}td,th{padding:6px;border-bottom:1px solid var(--line);text-align:left}
+table{width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace;font-size:13px}td,th{padding:6px;border-bottom:1px solid var(--line);text-align:left}
+@media(max-width:640px){header{margin-left:0;border-left:0;padding-left:6vw}h1{font-size:40px}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body>
 <header><h1>Adversaria<span>.</span></h1>
 <p class="sub">Adversarial subnet simulator and incentive-gaming detector for Bittensor. Deterministic simulation of miners, validators, stake, Yuma-style consensus clipping and emissions, with collusion, Sybil and weight-copying attacks detected from reproducible evidence. Mainnet-ready: read-only public RPC, zero-cost static deployment.</p>
+<svg viewBox="0 0 900 120" style="width:100%;max-width:900px;display:block;margin:24px 0" role="img" aria-label="Miner validator consensus emission route">
+<defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#d9a404"/></marker></defs>
+<g font-family="JetBrains Mono,monospace" font-size="15" fill="#ededeb">
+<rect x="10" y="35" width="150" height="50" rx="10" fill="#141416" stroke="#d9a404"/><text x="85" y="66" text-anchor="middle">24 MINERS</text>
+<rect x="250" y="35" width="170" height="50" rx="10" fill="#141416" stroke="#26262b"/><text x="335" y="66" text-anchor="middle">12 VALIDATORS</text>
+<rect x="510" y="35" width="180" height="50" rx="10" fill="#141416" stroke="#26262b"/><text x="600" y="66" text-anchor="middle">CONSENSUS CLIP</text>
+<rect x="760" y="35" width="130" height="50" rx="10" fill="#141416" stroke="#d9a404"/><text x="825" y="66" text-anchor="middle">EMISSIONS</text>
+<line x1="160" y1="60" x2="240" y2="60" stroke="#d9a404" stroke-width="3" marker-end="url(#arr)"/>
+<line x1="420" y1="60" x2="500" y2="60" stroke="#d9a404" stroke-width="3" marker-end="url(#arr)"/>
+<line x1="690" y1="60" x2="750" y2="60" stroke="#d9a404" stroke-width="3" marker-end="url(#arr)"/>
+<circle r="6" fill="#d9a404"><animateMotion dur="3s" repeatCount="indefinite" path="M160,60 L750,60"/></circle>
+</g></svg>
 <p><label>Seed <input id="seed" type="number" value="42"></label>
 <label>Attack <select id="attack"><option value="">honest</option><option value="collusion">collusion</option><option value="sybil">sybil</option><option value="weightcopy">weight-copying</option></select></label>
 <button id="run">Run simulation</button></p></header>
