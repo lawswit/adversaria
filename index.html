@@ -25,6 +25,9 @@ table{width:100%;border-collapse:collapse;font-family:monospace;font-size:13px}t
 <section class="grid" id="stats"></section>
 <section class="card"><h3>Findings</h3><div id="findings"></div></section>
 <section class="card"><h3>Emission distribution</h3><div id="emissions"></div></section>
+<section class="card"><h3>Live mainnet readout</h3><p class="muted" id="mainnet">Querying public Finney RPC read-only...</p><button id="refreshMainnet">Refresh mainnet</button></section>
+<section class="card"><h3>Parameter sweep</h3><p class="muted">Run every attack across 20 seeds and measure detection rate and honest false positives.</p><button id="sweep">Run sweep</button><div id="sweepOut"></div></section>
+<section class="card"><h3>Evidence export</h3><p class="muted">Download the current scenario as JSON evidence with seed, findings, Gini and emissions.</p><button id="export">Export evidence JSON</button></section>
 <section class="card"><h3>How it works</h3><p class="muted">24 miners produce quality each round. 12 validators weight miners with individual noise. Consensus is the stake-weighted median; weights above consensus are clipped before emissions are paid, mirroring Yuma consensus. Detectors: validator weight-vector distance for copying, identical quality traces for Sybil clones, and persistent overweighting versus consensus for collusion affinity. Same seed, same evidence, every time.</p></section>
 </main>
 <script type="module">
@@ -43,4 +46,26 @@ function run(){
   r.emissions.map((e,i)=>`<tr><td>#${i}</td><td>${(e*100).toFixed(2)}%</td><td style="width:45%"><div class="bar"><i style="width:${e/max*100}%"></i></div></td></tr>`).join('')+'</table>';
 }
 $('run').onclick=run;run();
+let lastEvidence=null;
+const origRun=run;
+run=function(){origRun();const seed=+$('seed').value||42,atk=$('attack').value;const r=simulate({seed,attack:atk?{type:atk}:null});lastEvidence={seed,attack:atk||'honest',...detect(r),emissions:r.emissions,generatedAt:new Date().toISOString()};};
+$('run').onclick=run;run();
+$('export').onclick=()=>{const blob=new Blob([JSON.stringify(lastEvidence,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='adversaria-evidence.json';a.click();};
+$('sweep').onclick=()=>{
+ const rows=[];
+ for(const atk of [null,'collusion','sybil','weightcopy']){
+  let detected=0,findings=0;
+  for(let seed=1;seed<=20;seed++){const d=detect(simulate({seed,attack:atk?{type:atk}:null}));if(d.findings.length)detected++;findings+=d.findings.length;}
+  rows.push(`<tr><td>${atk||'honest'}</td><td>${detected}/20 seeds flagged</td><td>${findings} total findings</td></tr>`);
+ }
+ $('sweepOut').innerHTML='<table><tr><th>Scenario</th><th>Detection</th><th>Findings</th></tr>'+rows.join('')+'</table>';
+};
+async function mainnet(){
+ try{
+  const res=await fetch('https://entrypoint-finney.opentensor.ai',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:1,jsonrpc:'2.0',method:'chain_getHeader',params:[]})});
+  const j=await res.json();
+  $('mainnet').textContent='Finney mainnet head block '+(j.result?parseInt(j.result.number,16):'unknown')+' via public read-only RPC. No keys, no custody.';
+ }catch(e){$('mainnet').textContent='Public Finney RPC unreachable from this browser right now. Simulation evidence remains fully reproducible offline.';}
+}
+$('refreshMainnet').onclick=mainnet;mainnet();
 </script></body></html>
