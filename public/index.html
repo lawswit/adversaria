@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Adversaria · Bittensor Incentive-Gaming Detector</title>
+<style>
+:root{--bg:#0a0a0b;--panel:#141416;--line:#26262b;--text:#ededeb;--muted:#9a9aa6;--amber:#d9a404;--red:#e5484d;--green:#46a758}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif}
+header{padding:48px 6vw 24px}h1{font-size:clamp(36px,6vw,72px);margin:0;text-transform:uppercase;letter-spacing:-.02em}
+h1 span{color:var(--amber)}.sub{color:var(--muted);max-width:760px;line-height:1.6}
+main{padding:0 6vw 64px;display:grid;gap:20px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.card h3{margin:0 0 8px;text-transform:uppercase;font-size:14px;letter-spacing:.08em}
+.big{font-size:40px;font-weight:800}.muted{color:var(--muted);line-height:1.5}
+button{background:var(--amber);border:0;border-radius:10px;padding:12px 20px;font-weight:700;cursor:pointer}
+select,input{background:#0f0f11;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px}
+.finding{border-left:3px solid var(--red);padding:8px 12px;margin:8px 0;background:#1a1113;border-radius:0 8px 8px 0;font-family:monospace;font-size:13px}
+.ok{border-left-color:var(--green);background:#101a12}
+.bar{height:10px;background:#232329;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--amber)}
+table{width:100%;border-collapse:collapse;font-family:monospace;font-size:13px}td,th{padding:6px;border-bottom:1px solid var(--line);text-align:left}
+</style></head><body>
+<header><h1>Adversaria<span>.</span></h1>
+<p class="sub">Adversarial subnet simulator and incentive-gaming detector for Bittensor. Deterministic simulation of miners, validators, stake, Yuma-style consensus clipping and emissions, with collusion, Sybil and weight-copying attacks detected from reproducible evidence. Mainnet-ready: read-only public RPC, zero-cost static deployment.</p>
+<p><label>Seed <input id="seed" type="number" value="42"></label>
+<label>Attack <select id="attack"><option value="">honest</option><option value="collusion">collusion</option><option value="sybil">sybil</option><option value="weightcopy">weight-copying</option></select></label>
+<button id="run">Run simulation</button></p></header>
+<main>
+<section class="grid" id="stats"></section>
+<section class="card"><h3>Findings</h3><div id="findings"></div></section>
+<section class="card"><h3>Emission distribution</h3><div id="emissions"></div></section>
+<section class="card"><h3>How it works</h3><p class="muted">24 miners produce quality each round. 12 validators weight miners with individual noise. Consensus is the stake-weighted median; weights above consensus are clipped before emissions are paid, mirroring Yuma consensus. Detectors: validator weight-vector distance for copying, identical quality traces for Sybil clones, and persistent overweighting versus consensus for collusion affinity. Same seed, same evidence, every time.</p></section>
+</main>
+<script type="module">
+import {simulate,detect} from './sim.js';
+const $=id=>document.getElementById(id);
+function run(){
+ const seed=+$('seed').value||42, atk=$('attack').value;
+ const r=simulate({seed,attack:atk?{type:atk}:null});
+ const d=detect(r);
+ $('stats').innerHTML=[['Scenario',atk||'honest'],['Findings',d.findings.length],['Emission Gini',d.gini.toFixed(3)],['Top miner','#'+d.topMiner]]
+  .map(([k,v])=>`<div class="card"><h3>${k}</h3><div class="big">${v}</div></div>`).join('');
+ $('findings').innerHTML=d.findings.length?d.findings.map(f=>`<div class="finding">${JSON.stringify(f)}</div>`).join('')
+  :'<div class="finding ok">No gaming detected. Honest baseline clean.</div>';
+ const max=Math.max(...r.emissions);
+ $('emissions').innerHTML='<table><tr><th>Miner</th><th>Emission share</th><th></th></tr>'+
+  r.emissions.map((e,i)=>`<tr><td>#${i}</td><td>${(e*100).toFixed(2)}%</td><td style="width:45%"><div class="bar"><i style="width:${e/max*100}%"></i></div></td></tr>`).join('')+'</table>';
+}
+$('run').onclick=run;run();
+</script></body></html>
