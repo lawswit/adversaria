@@ -17,8 +17,23 @@ select,input{background:#0f0f11;color:var(--text);border:1px solid var(--line);b
 .bar{height:10px;background:#232329;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:var(--amber)}
 table{width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace;font-size:13px}td,th{padding:6px;border-bottom:1px solid var(--line);text-align:left}
 @media(max-width:640px){header{margin-left:0;border-left:0;padding-left:6vw}h1{font-size:40px}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* Motion primitives + shadcn-style tokens + React Bits effects, vanilla */
+:root{--radius:14px;--ring:rgba(217,164,4,.45)}
+.card{position:relative;overflow:hidden}
+.card::before{content:"";position:absolute;inset:0;background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(217,164,4,.13),transparent 42%);opacity:0;transition:opacity .25s;pointer-events:none}
+.card:hover::before{opacity:1}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .6s cubic-bezier(.22,1,.36,1)}
+.reveal.in{opacity:1;transform:none}
+.tilt{transform-style:preserve-3d;will-change:transform}
+.shine{background:linear-gradient(110deg,var(--text) 40%,var(--amber) 50%,var(--text) 60%);background-size:220% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 5s linear infinite}
+@keyframes shine{to{background-position:-220% 0}}
+#scene3d{width:100%;height:280px;display:block}
+.badge{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:13px;color:var(--muted)}
+.badge i{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 1.8s infinite}
+@keyframes pulse{50%{opacity:.35}}
 </style></head><body>
-<header><h1>Adversaria<span>.</span></h1>
+<header><p><span class="badge"><i></i>Live Bittensor mainnet</span> <span class="badge">Free API, no key</span></p><h1 class="shine">Adversaria.</h1><canvas id="scene3d" aria-label="3D subnet network visualization"></canvas>
 <p class="sub">Live incentive-gaming analysis for Bittensor mainnet subnets. Real metagraph data, emission concentration, validator dominance and divergence detection, backed by a deterministic adversarial simulator that proves the detectors catch collusion, Sybil and weight-copying. Free public API, no key, zero-cost deployment.</p>
 <svg viewBox="0 0 900 120" style="width:100%;max-width:900px;display:block;margin:24px 0" role="img" aria-label="Miner validator consensus emission route">
 <defs><marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#d9a404"/></marker></defs>
@@ -105,6 +120,26 @@ async function live(){
  }catch(e){$('liveOut').innerHTML='<div class="finding">Live data unavailable: '+e.message+'</div>';}
 }
 $('analyze').onclick=live;live();
+// reveal on scroll, spotlight cards, tilt
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('in')}),{threshold:.12});
+document.querySelectorAll('.card').forEach(c=>{c.classList.add('reveal');io.observe(c);
+ c.addEventListener('pointermove',ev=>{const r=c.getBoundingClientRect();c.style.setProperty('--mx',((ev.clientX-r.left)/r.width*100)+'%');c.style.setProperty('--my',((ev.clientY-r.top)/r.height*100)+'%');});});
+// lightweight 3D network, no library weight
+const cv=document.getElementById('scene3d'),ctx=cv.getContext('2d');
+let W,H,nodes=[];function size(){W=cv.width=cv.offsetWidth*devicePixelRatio;H=cv.height=280*devicePixelRatio;
+ nodes=Array.from({length:70},()=>({x:(Math.random()-.5)*2,y:(Math.random()-.5)*1.2,z:Math.random()*2-1}));}
+size();addEventListener('resize',size);
+let mx=0;addEventListener('pointermove',e=>mx=(e.clientX/innerWidth-.5)*.8);
+(function draw(t){requestAnimationFrame(draw);ctx.clearRect(0,0,W,H);
+ const rot=t*.00018+mx,cos=Math.cos(rot),sin=Math.sin(rot);
+ const pts=nodes.map(n=>{const x=n.x*cos-n.z*sin,z=n.x*sin+n.z*cos;const s=1.6/(2.6+z);
+  return{x:W/2+x*W*.32*s,y:H/2+n.y*H*.42*s,s};});
+ ctx.strokeStyle='rgba(217,164,4,.18)';ctx.lineWidth=devicePixelRatio;
+ for(let i=0;i<pts.length;i++)for(let j=i+1;j<pts.length;j++){
+  const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y;
+  if(dx*dx+dy*dy<(90*devicePixelRatio)**2){ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.stroke();}}
+ pts.forEach(p=>{ctx.fillStyle='#d9a404';ctx.beginPath();ctx.arc(p.x,p.y,2.4*p.s*devicePixelRatio,0,7);ctx.fill();});
+})(0);
 let typingTimer=null;
 $('netuid').addEventListener('input',()=>{
  clearTimeout(typingTimer);
